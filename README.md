@@ -1,11 +1,11 @@
 <h1 align="center">Deriving BWM and FUCOM Weights from AHP Pairwise Comparison Matrices</h1>
 
 <p align="center">
-  <a href="https://colab.research.google.com/drive/1zjGj5fbFd_URCVBaZStCUHvYoef0bPm0?usp=sharing"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"></a>
+  <a href="https://colab.research.google.com/drive/1bsSZmKwYyefWrrtoUGqPQgp20YTmWqC-?usp=sharing"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"></a>
 </p>
 
 <p align="center">
-Code and data accompanying the article <i>Deriving BWM and FUCOM Weights from AHP Pairwise Comparison Matrices: Analytical Properties and Decision-Level Robustness</i>.
+Code and data accompanying the article <i>Deriving Best-Worst and Full Consistency Method Weights from Analytic Hierarchy Process Matrices: Analytical Properties and Decision-Level Robustness</i>.
 </p>
 
 ---
@@ -81,28 +81,34 @@ flowchart LR
 
 Open the notebook and select **Runtime → Run all**:
 
-**https://colab.research.google.com/drive/1zjGj5fbFd_URCVBaZStCUHvYoef0bPm0**
+**https://colab.research.google.com/drive/1bsSZmKwYyefWrrtoUGqPQgp20YTmWqC-?usp=sharing**
+
+The notebook reproduces every table, figure and inline statistic of the article and bundles the generated
+files for download in its last cell. It takes about 2–5 minutes.
 
 ### Local installation
 
-Requires Python ≥ 3.10.
+Requires Python ≥ 3.9.
 
 ```bash
 git clone https://github.com/karman09/ahp-bwm-fucom-derivation.git
 cd ahp-bwm-fucom-derivation
 pip install -r requirements.txt
 
-python bwm_fucom_derivation.py      # published cases
-python robustness_analyses.py       # robustness analyses and Monte Carlo simulation
+python bwm_fucom_derivation.py      # published cases (about 10 seconds)
+python robustness_analyses.py       # robustness analyses, Monte Carlo simulation, supplementary tables
 ```
 
 ## Repository structure
 
 ```text
 ahp-bwm-fucom-derivation/
-├── bwm_fucom_derivation.py   # MCDM_Extractor class, case data, agreement measures, Tables 1–5, A1–A8, B1–B7, Figs. 1–3
-├── robustness_analyses.py    # Input-based CR, sensitivity to B and W (Table A9), Monte Carlo simulation and decision-level analysis (Tables 6–9), Fig. 4
-├── run_in_colab.ipynb        # Runs both scripts in Google Colab
+├── bwm_fucom_derivation.py   # MCDM_Extractor class, case data, agreement measures, Tables 1–5 and A.8, Figs. 1–3,
+│                             # additional checks (Table A.10, Tables 3 and 5 summaries, Cases 1, 3 and 6)
+├── robustness_analyses.py    # Input-based CR and Proposition 3 bounds, sensitivity to B and W (Table A.9),
+│                             # Monte Carlo simulation and decision analysis (Tables 6–9), verification of inline
+│                             # statistics, Fig. 4, supplementary tables (A.10, B.1–B.7)
+├── Deriving_BWM_and_FUCOM_Weights_from_AHP_Matrices.ipynb   # Self-contained notebook (Colab) with both analyses
 ├── requirements.txt          # numpy, scipy, pandas, matplotlib, openpyxl
 ├── LICENSE
 └── README.md
@@ -112,13 +118,15 @@ ahp-bwm-fucom-derivation/
 
 | File | Content |
 |---|---|
-| `BWM_FUCOM_Derivation_Report.xlsx` | `Summary`, `Manuscript_Tables` and one sheet per case (`Case 1` – `Case 7`) |
-| `Robustness_Report.xlsx` | `InputCR`, `BW_Sensitivity`, `Simulation_Summary`, `Simulation_Table7`, `Simulation_Table8`, `Simulation_Decision`, `Simulation_Boundary`, `Simulation_Raw`, `Simulation_Ties` |
-| `Figure_1` – `Figure_3`, `figure_simulation` | Manuscript figures (SVG, PDF, PNG; TIFF for Figures 1–3) |
+| `BWM_FUCOM_Derivation_Report.xlsx` | `Summary`, `Manuscript_Tables` (Tables 1–5, A.8) and one sheet per case (`Case 1` – `Case 7`; Tables A.1–A.7) |
+| `Robustness_Report.xlsx` | `InputCR`, `BW_Sensitivity`, `Simulation_Summary`, `Simulation_Table7`, `Simulation_Table8`, `Simulation_Decision`, `Simulation_Boundary`, `Verification_Checks`, `Simulation_Raw`, `Simulation_Ties` |
+| `Supplementary_Report.xlsx` | `Table3_Summary`, `Table5_Counts`, `Table_A10`, `Case1_Check`, `Case3_Experts`, `Case6_MARCOS`, `Published_vs_P90`, `Table_B1` – `Table_B7` |
+| `Figure_1` – `Figure_3`, `figure_simulation` | Manuscript figures (SVG, PDF, PNG; TIFF for Figures 1–3); `figure_simulation` is Figure 4 |
 | `figure_case1.png` – `figure_case7.png` | Diagnostic figure for each case |
 
-Note: formula cells in `BWM_FUCOM_Derivation_Report.xlsx` (Pearson r, absolute differences, MAE, etc.) are
+Note: formula cells in `BWM_FUCOM_Derivation_Report.xlsx` (Pearson r, absolute differences) are
 calculated when the workbook is opened in Excel or LibreOffice; viewers that do not recalculate may show them as empty.
+Boolean results are written as `Yes`/`No` so that the workbooks read the same in every spreadsheet locale.
 
 ## Published cases
 
@@ -141,29 +149,37 @@ from the matrix as used.
 - **General.** Matrices are used as published. Reciprocals of Saaty-scale integers printed in rounded form in the
   sources (e.g. 0.333, 0.143) are entered as exact fractions (1/3, 1/7).
 - **Case 1.** The source prints a₂₃ = 4 and a₃₂ = 1/4, a transposition that yields CR = 0.105 and does not
-  reproduce the reported AHP weights; the entries are used as a₂₃ = 1/4 and a₃₂ = 4. After the correction the
-  matrix is fully consistent (CR = 0.000).
+  reproduce the reported AHP weights (r = 0.918); the entries are used as a₂₃ = 1/4 and a₃₂ = 4. After the
+  correction the matrix is fully consistent (CR = 0.000).
 - **Case 2.** The reported BWM and FUCOM weights derive from the Best-to-Others vector (2, 1, 4, 2, 8) of
   Rezaei (2016), not from the AHP matrix.
 - **Case 3.** The reported BWM and FUCOM weights are the arithmetic means of the three experts' weights. The group
-  matrix is used as published (both triangles rounded to two decimals).
+  matrix is used as published (both triangles rounded to two decimals). Solving the experts' own vectors shows
+  that only the linear BWM model reproduces the deviations reported by the source (0.071, 0.071, 0.091).
 - **Cases 4 and 5.** The sources report their FUCOM priorities directly; these differ from the best rows of the
   AHP matrices. In Case 5 the AHP weights of the source's Table 3 are used.
 - **Case 6.** The AHP matrix is the unweighted element-wise geometric mean of the four experts' matrices; the BWM
-  weights are compared using the non-linear model stated in the source.
+  weights are compared using the non-linear model stated in the source. The MARCOS ranking of the five sites is
+  the same under the source weights and under the recomputed and derived weight vectors.
 - **Case 7.** The source elicited its BWM inputs separately from the AHP matrix.
 
 ## Reproducibility
 
-- The Monte Carlo simulation uses a fixed random seed (`SEED = 2026`); all values reported in the article are
+- The Monte Carlo simulation uses fixed random seeds: `SEED = 2026` for the AHP matrices, `SEED_DM = 7` and
+  `SEED_DM_MULTI = 70` for the decision matrices. The decision matrices are drawn from separate random streams,
+  so the simulated AHP matrices do not depend on the decision analysis. All values reported in the article are
   reproduced exactly.
-- The simulation (6 × 6 × 500 = 18,000 matrices: *n* = 4–9, six perturbation levels, 500 matrices each) takes a
-  few minutes on a standard machine or in Colab.
-- `robustness_analyses.py` imports the extractor and the case data from `bwm_fucom_derivation.py`; both files
-  must be in the same folder.
-- Linear programmes are solved with the HiGHS solver through `scipy.optimize.linprog`; the non-linear BWM is
-  solved exactly by bisection on ξ; the FUCOM model is additionally solved numerically (SLSQP) to confirm the
-  closed-form solution.
+- The simulation (6 × 6 × 500 = 18,000 matrices: *n* = 4–9, six perturbation levels, 500 matrices each) takes
+  about two minutes on a standard machine or in Colab.
+- Comparisons in which two quantities coincide in exact arithmetic (e.g. when the extracted BWM and FUCOM weights
+  are identical) are evaluated with a tolerance (`TOL_TIE = 1e-9`), so that results do not depend on
+  floating-point noise.
+- `robustness_analyses.py` loads the extractor, the case data and the additional checks from
+  `bwm_fucom_derivation.py`; both files must be in the same folder. The figures and the Excel report of the main
+  script are not regenerated. `Supplementary_Report.xlsx` is written by `robustness_analyses.py`.
+- Linear programmes are solved with the HiGHS solver through `scipy.optimize.linprog` (SciPy ≥ 1.9); the non-linear
+  BWM is solved exactly by bisection on ξ; the FUCOM model is additionally solved numerically (SLSQP) to confirm
+  the closed-form solution. In the robustness analyses the FUCOM weights are computed from the closed form.
 
 ## References
 
@@ -191,15 +207,15 @@ If you use this code, please cite the article and the archived software:
 
 ```bibtex
 @unpublished{deriving_bwm_fucom_2026,
-  title   = {Deriving {BWM} and {FUCOM} Weights from {AHP} Pairwise Comparison Matrices: Analytical Properties and Decision-Level Robustness},
-  author  = {[Authors]},
+  title   = {Deriving Best-Worst and Full Consistency Method Weights from Analytic Hierarchy Process Matrices: Analytical Properties and Decision-Level Robustness},
+  author  = {Anonymous},
   year    = {2026},
   note    = {Manuscript under review}
 }
 
 @software{deriving_bwm_fucom_code_2026,
-  title   = {Code for "Deriving BWM and FUCOM Weights from AHP Pairwise Comparison Matrices"},
-  author  = {[Authors]},
+  title   = {Code for "Deriving Best-Worst and Full Consistency Method Weights from Analytic Hierarchy Process Matrices"},
+  author  = {Anonymous},
   year    = {2026},
   version = {1.0},
   doi     = {10.5281/zenodo.<id>},
