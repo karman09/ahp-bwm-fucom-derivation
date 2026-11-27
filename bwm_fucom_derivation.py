@@ -1,37 +1,51 @@
 # -*- coding: utf-8 -*-
 """
-Deriving BWM and FUCOM weights from an AHP pairwise comparison matrix and
-comparing them with the weights reported in published studies.
+Deriving BWM and FUCOM weights from AHP pairwise comparison matrices.
+
+Companion code to the article
+  Deriving Best-Worst and Full Consistency Method
+  Weights from Analytic Hierarchy Process Matrices: Analytical Properties and Decision-Level
+  Robustness.
+
+Equation, table and figure numbers refer to the article.
 
 Procedure
-  1. Input: the pairwise comparison matrices are used as published; deviations
-     from exact reciprocity (a_ji * a_ij != 1, due to rounding) are reported but
-     not modified. The only correction is the transposed entry pair in Case 1.
-  2. AHP: principal eigenvector and consistency ratio (Eq. 2).
+  1. Input: the pairwise comparison matrices are used as published; deviations from exact
+     reciprocity (a_ji * a_ij != 1, due to rounding) are reported, not corrected. The only
+     correction is the transposed pair of entries in Case 1.
+  2. AHP: principal eigenvector and consistency ratio (Eqs. 1-2).
   3. Best (B) and worst (W) criteria: largest and smallest AHP weights (Eq. 3).
-  4. BWM: row B and column W (Eqs. 4-5); linear (Rezaei, 2016) and non-linear
-     (Rezaei, 2015) models, the variant of the source study used for validation.
-  5. FUCOM: ranking and comparative priorities taken from row B
-     (Pamucar, Stevic & Sremac, 2018; Eqs. 6-8).
-  6. Agreement: Pearson r, Spearman rho, WS coefficient (Salabun & Urbaniak,
-     2020), MAE and maximum absolute deviation (Eqs. 9-12). Rank-based measures
-     are computed from weights rounded to four decimals, with tied weights
-     assigned average ranks.
+  4. BWM: row B and column W (Eqs. 4-5); linear (Rezaei, 2016) and non-linear (Rezaei, 2015)
+     models; the variant used in the source study is used for the comparison.
+  5. FUCOM: ranking and comparative priorities taken from row B (Pamučar, Stević & Sremac,
+     2018; Eqs. 6-8).
+  6. Agreement: Pearson r, Spearman rho, WS coefficient (Sałabun & Urbaniak, 2020), MAE and
+     maximum absolute deviation (Eqs. 10-13). Rank-based measures are computed from weights
+     rounded to four decimals, with tied weights assigned average ranks.
 
 Cases
-  Case 1 - Resource allocation in cloud computing (Pamucar, Stevic & Sremac, 2018)
-  Case 2 - Car purchase (Pamucar, Stevic & Sremac, 2018)
+  Case 1 - Resource allocation in cloud computing (Pamučar, Stević & Sremac, 2018)
+  Case 2 - Car purchase (Pamučar, Stević & Sremac, 2018)
   Case 3 - Smart-city components (Ekin & Sarul, 2022)
-  Case 4 - Beekeeping land suitability, Mardin (Mercan & Acibuca, 2025)
+  Case 4 - Beekeeping land suitability, Mardin (Mercan & Acıbuca, 2025)
   Case 5 - Ranking of Libyan airlines (Badi & Abdulshahed, 2019)
-  Case 6 - Wind-farm site selection, Libya (Badi et al., 2023)
-  Case 7 - Flash-flood susceptibility, Ibar basin (Vujovic et al., 2025)
+  Case 6 - Wind-farm site selection, Libya (Badi, Pamučar, Stević & Muhammad, 2023)
+  Case 7 - Flash-flood susceptibility, Ibar basin (Vujović et al., 2025)
 
-Outputs
-  Console report, figure_case1-7.png, BWM_FUCOM_Derivation_Report.xlsx
-  (sheets: Summary, Manuscript_Tables and one sheet per case) and the manuscript
-  figures Figure_1-3 (.svg, .pdf, .png, .tiff).
+Outputs (written to the working directory)
+  Console report; figure_case1.png ... figure_case7.png; Figure_1 - Figure_3 (.svg, .pdf,
+  .png, .tiff); BWM_FUCOM_Derivation_Report.xlsx (sheets: Summary, Manuscript_Tables and one
+  sheet per case). The additional checks of Section 5 (Table A.10, Tables 3 and 5 summaries,
+  Cases 1, 3 and 6) are computed at the end of this script and written to
+  Supplementary_Report.xlsx by robustness_analyses.py.
+
+Usage
+  python bwm_fucom_derivation.py
 """
+# ============================================================================== #
+# 1. SETUP
+# ============================================================================== #
+import platform
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -46,10 +60,14 @@ from openpyxl.chart import BarChart, Reference, Series
 from openpyxl.formatting.rule import CellIsRule, ColorScaleRule
 from openpyxl.worksheet.page import PageMargins
 
+print(f"Python {platform.python_version()} | numpy {np.__version__} | scipy {__import__('scipy').__version__} | "
+      f"pandas {pd.__version__} | matplotlib {__import__('matplotlib').__version__} | "
+      f"openpyxl {__import__('openpyxl').__version__}")
 
-# ============================================================================ #
-# 0) MCDM_Extractor: derivation of BWM and FUCOM weights from an AHP matrix
-# ============================================================================ #
+
+# ============================================================================== #
+# 2. EXTRACTION FRAMEWORK: MCDM_Extractor and agreement measures
+# ============================================================================== #
 class MCDM_Extractor:
     RI_dict = {1: 0.00, 2: 0.00, 3: 0.58, 4: 0.90, 5: 1.12,
                6: 1.24, 7: 1.32, 8: 1.41, 9: 1.45, 10: 1.49}
@@ -318,8 +336,8 @@ def _ranks(weights, decimals=4):
 
 def rank_metrics(calc_weights, rep_weights, decimals=4):
     """Rank-based agreement measures (Section 3.6).
-    rho: Pearson correlation between rank vectors (equal to Eq. 10 without ties).
-    WS:  Eq. (11), with the reported ranking as the reference."""
+    rho: Pearson correlation between rank vectors (equal to Eq. 11 without ties).
+    WS:  Eq. (12), with the reported ranking as the reference."""
     Rd, Rr = _ranks(calc_weights, decimals), _ranks(rep_weights, decimals)
     n = len(Rr)
     rho = 1.0 if np.allclose(Rd, Rr) else float(np.corrcoef(Rd, Rr)[0, 1])
@@ -329,17 +347,17 @@ def rank_metrics(calc_weights, rep_weights, decimals=4):
 
 
 def all_metrics(calc_weights, rep_weights):
-    """Pearson r, Spearman rho, WS, MAE and maximum absolute deviation (Eqs. 9-12)."""
+    """Pearson r, Spearman rho, WS, MAE and maximum absolute deviation (Eqs. 10-13)."""
     c, r = np.asarray(calc_weights, float), np.asarray(rep_weights, float)
     rho, ws = rank_metrics(c, r)
     return {"r": float(pearsonr(c, r)[0]), "rho": rho, "ws": ws,
             "mae": float(np.mean(np.abs(c - r))), "maxdev": float(np.max(np.abs(c - r)))}
 
 
-# ============================================================================ #
-# 1) DATA: matrices and reported weights transcribed from the source tables
-# ============================================================================ #
-# --- Case 1: Pamucar et al. (2018), Example 3 -- Tables 4 and 6 ------------- #
+# ============================================================================== #
+# 3. DATA: published cases (matrices and reported weights)
+# ============================================================================== #
+# --- Case 1: Pamučar et al. (2018), Example 3 -- Tables 4 and 6 ------------- #
 # Exception to the use of published matrices: Table 4 of the source prints
 # a23 = 4 and a32 = 1/4, which contradicts the source itself. With these entries
 # the matrix gives CR = 0.105 and AHP weights that differ from the reported ones
@@ -365,10 +383,10 @@ ex1 = MCDM_Extractor(
         "BWM":   [0.1111, 0.0556, 0.2222, 0.0556, 0.2222, 0.0556, 0.2222, 0.0556],
         "FUCOM": [0.1111, 0.0556, 0.2222, 0.0556, 0.2222, 0.0556, 0.2222, 0.0556],
     },
-    label="Case 1 - Resource allocation in cloud computing (Pamucar et al. 2018, 8 criteria, Tables 4/6)"
+    label="Case 1 - Resource allocation in cloud computing (Pamučar et al. 2018, 8 criteria, Tables 4/6)"
 ).solve_all()
 
-# --- Case 2: Pamucar et al. (2018), Example 4 -- Tables 7 and 9 ------------- #
+# --- Case 2: Pamučar et al. (2018), Example 4 -- Tables 7 and 9 ------------- #
 A2 = [
     [1,    1/3,  3,    1,    5],
     [3,    1,    5,    3,    7],
@@ -387,7 +405,7 @@ ex2 = MCDM_Extractor(
     reported_bw=[
         {"source": "BWM vectors (Rezaei 2016, separate source)", "best": "C2", "worst": "C5"},
     ],
-    label="Case 2 - Car purchase (Pamucar et al. 2018, 5 criteria, Tables 7/9)"
+    label="Case 2 - Car purchase (Pamučar et al. 2018, 5 criteria, Tables 7/9)"
 ).solve_all()
 
 # --- Case 3: Ekin & Sarul (2022) -- Smart-city components ------------------- #
@@ -423,7 +441,7 @@ ex3 = MCDM_Extractor(
     label="Case 3 - Smart-city components (Ekin & Sarul 2022, 6 criteria, Tables 8/10/13/15)"
 ).solve_all()
 
-# --- Case 4: Mercan & Acibuca (2025) -- Beekeeping land suitability -------- #
+# --- Case 4: Mercan & Acıbuca (2025) -- Beekeeping land suitability -------- #
 # PLOS ONE 20(11), e0335784. Table 4: AHP matrix (9 criteria, consensus panel).
 # Criteria: C1 = land use/land cover, C2 = distance to water sources,
 #           C3 = annual precipitation, C4 = slope, C5 = aspect, C6 = elevation,
@@ -450,7 +468,7 @@ ex4 = MCDM_Extractor(
     reported_bw=[
         {"source": "Consensus panel (FUCOM order)", "best": "C1", "worst": "C9"},
     ],
-    label="Case 4 - Beekeeping land suitability, Mardin (Mercan & Acibuca 2025, 9 criteria, Tables 4/5)"
+    label="Case 4 - Beekeeping land suitability, Mardin (Mercan & Acıbuca 2025, 9 criteria, Tables 4/5)"
 ).solve_all()
 
 # --- Case 5: Badi & Abdulshahed (2019) -- Ranking of Libyan airlines ------- #
@@ -479,7 +497,7 @@ ex5 = MCDM_Extractor(
     label="Case 5 - Ranking of Libyan airlines (Badi & Abdulshahed 2019, 5 criteria, Tables 1/2/3)"
 ).solve_all()
 
-# --- Case 6: Badi, Pamucar, Stevic & Muhammad (2023) -- Wind-farm site ----- #
+# --- Case 6: Badi, Pamučar, Stević & Muhammad (2023) -- Wind-farm site ----- #
 # selection, Libya. Scientific African 19, e01511.
 # Table 4: AHP matrices of four experts (6 criteria). The analysis uses their
 # element-wise geometric mean (aggregation of individual judgements).
@@ -549,7 +567,7 @@ for _m in (A6_e1, A6_e2, A6_e3, A6_e4):
     _tmp.append(float(_e.ahp_cr))
 ex6.expert_cr = _tmp
 
-# --- Case 7: Vujovic et al. (2025) -- Flash-flood susceptibility ----------- #
+# --- Case 7: Vujović et al. (2025) -- Flash-flood susceptibility ----------- #
 # Ibar River Basin, Montenegro. Water 17(6), 844.
 # Table 6: AHP matrix (6 criteria).
 # Criteria: C1 = slope, C2 = distance to drainage network, C3 = geology,
@@ -573,7 +591,7 @@ ex7 = MCDM_Extractor(
     reported_bw=[
         {"source": "Joint AHP/BWM assessment (Tables 6/7)", "best": "C1", "worst": "C6"},
     ],
-    label="Case 7 - Flash-flood susceptibility, Ibar basin, Montenegro (Vujovic et al. 2025, 6 criteria, Tables 6/7)"
+    label="Case 7 - Flash-flood susceptibility, Ibar basin, Montenegro (Vujović et al. 2025, 6 criteria, Tables 6/7)"
 ).solve_all()
 
 EXAMPLES = [ex1, ex2, ex3, ex4, ex5, ex6, ex7]
@@ -584,9 +602,12 @@ def available_methods(ex):
     return [m for m in ["AHP", "BWM", "FUCOM"] if m in ex.reported_weights]
 
 
-# ============================================================================ #
-# 2) CONSOLE REPORT
-# ============================================================================ #
+# --- end of definitions: the extractor, the agreement measures and the case data are above ---
+
+
+# ============================================================================== #
+# 4.1 CONSOLE REPORT
+# ============================================================================== #
 pd.set_option("display.float_format", lambda v: f"{v:0.4f}")
 pd.set_option("display.width", 120)
 
@@ -674,9 +695,9 @@ for _ex in EXAMPLES:
     print_report(_ex)
 
 
-# ============================================================================ #
-# 3) FIGURES
-# ============================================================================ #
+# ============================================================================== #
+# 4.2 PER-CASE FIGURES
+# ============================================================================== #
 COLOR_AHP = "#2a78d6"
 COLOR_BWM = "#eb6834"
 COLOR_FUCOM = "#1baf7a"
@@ -718,7 +739,7 @@ def plot_professional(ex, save_path):
                    label="Reported (source study)" if i == 0 else None)
 
     ax.set_ylabel("Criterion weight", fontsize=11, fontweight="bold")
-    ax.set_title(ex.label, fontsize=13, fontweight="bold", pad=14)
+    ax.set_title(ex.label, fontsize=13, fontweight="bold", pad=32)
     ax.set_xticks(x)
     ax.set_xticklabels(ex.names, fontsize=10.5, fontweight="bold")
     ax.yaxis.set_major_formatter(mticker.PercentFormatter(xmax=1, decimals=0))
@@ -755,9 +776,9 @@ plot_professional(ex7, "figure_case7.png")
 print("\nFigures saved: figure_case1.png ... figure_case7.png")
 
 
-# ============================================================================ #
-# 4) EXCEL REPORT
-# ============================================================================ #
+# ============================================================================== #
+# 4.3 EXCEL REPORT: BWM_FUCOM_Derivation_Report.xlsx (written in Section 4.4)
+# ============================================================================== #
 FONT_NAME = "Arial"
 NAVY = "1F3864"
 LIGHT_BLUE = "D9E2F3"
@@ -797,8 +818,8 @@ ws0.column_dimensions["G"].width = 12
 
 ws0["B2"] = "Derived vs. Reported Weights - Summary"
 ws0["B2"].font = Font(name=FONT_NAME, size=16, bold=True, color=NAVY)
-ws0["B3"] = ("Pamucar, Stevic & Sremac (2018)  +  Ekin & Sarul (2022)  +  Mercan & Acibuca (2025)  +  "
-             "Badi & Abdulshahed (2019)  +  Badi et al. (2023)  +  Vujovic et al. (2025) -- "
+ws0["B3"] = ("Pamučar, Stević & Sremac (2018)  +  Ekin & Sarul (2022)  +  Mercan & Acıbuca (2025)  +  "
+             "Badi & Abdulshahed (2019)  +  Badi et al. (2023)  +  Vujović et al. (2025) -- "
              "derivation of BWM and FUCOM weights from AHP matrices")
 ws0["B3"].font = SUB_FONT
 ws0.merge_cells("B2:F2")
@@ -821,17 +842,17 @@ SHEET_NAME_MAP = {id(ex1): "Case 1", id(ex2): "Case 2", id(ex3): "Case 3", id(ex
 
 # Source of each case (column "Source")
 CITATION_MAP = {
-    id(ex1): "Pamucar, Stevic & Sremac (2018), Symmetry 10(9), 393 -- Example 3 (Tables 4/6)",
-    id(ex2): "Pamucar, Stevic & Sremac (2018), Symmetry 10(9), 393 -- Example 4 (Tables 7/9)",
+    id(ex1): "Pamučar, Stević & Sremac (2018), Symmetry 10(9), 393 -- Example 3 (Tables 4/6)",
+    id(ex2): "Pamučar, Stević & Sremac (2018), Symmetry 10(9), 393 -- Example 4 (Tables 7/9)",
     id(ex3): "Ekin & Sarul (2022), Alphanumeric Journal 10(2) -- \"Investigation of Smart City "
              "Components by AHP-BWM-FUCOM and DEMATEL Methods\" (Tables 8/10/13/15)",
-    id(ex4): "Mercan & Acibuca (2025), PLOS ONE 20(11) -- \"Utilizing FUCOM and AHP methods to "
-             "identify the optimal beekeeping lands: A case study from Mardin, Turkiye\" (Tables 4/5)",
+    id(ex4): "Mercan & Acıbuca (2025), PLOS ONE 20(11) -- \"Utilizing FUCOM and AHP methods to "
+             "identify the optimal beekeeping lands: A case study from Mardin, Türkiye\" (Tables 4/5)",
     id(ex5): "Badi & Abdulshahed (2019), Operational Research in Engineering Sciences: Theory and "
              "Applications 2(1), 1-14 -- \"Ranking the Libyan airlines by using FUCOM and AHP\" (Tables 1/2/3)",
-    id(ex6): "Badi, Pamucar, Stevic & Muhammad (2023), Scientific African 19, e01511 -- "
+    id(ex6): "Badi, Pamučar, Stević & Muhammad (2023), Scientific African 19, e01511 -- "
              "\"Wind farm site selection using BWM-AHP-MARCOS method: A case study of Libya\" (Tables 2/3/4/6)",
-    id(ex7): "Vujovic et al. (2025), Water 17(6), 844 -- \"A Comparison of the AHP and BWM Models "
+    id(ex7): "Vujović et al. (2025), Water 17(6), 844 -- \"A Comparison of the AHP and BWM Models "
              "for the Flash Flood Susceptibility Assessment: A Case Study of the Ibar River Basin "
              "in Montenegro\" (Tables 6/7)",
 }
@@ -1149,9 +1170,9 @@ ws0.conditional_formatting.add(
 )
 
 
-# ============================================================================ #
-# 5) MANUSCRIPT TABLES (Tables 1-5)
-# ============================================================================ #
+# ============================================================================== #
+# 4.4 MANUSCRIPT TABLES (Tables 1-5, A.8)
+# ============================================================================== #
 def fmt_vec(v):
     return "(" + ", ".join(f"{x:g}" if float(x).is_integer() else f"{x:.3f}" for x in np.round(v, 3)) + ")"
 
@@ -1181,12 +1202,12 @@ for k, ex in enumerate(EXAMPLES, start=1):
         T5.append([k, mm["source"], mm["reported_best"], mm["reported_worst"], mm["auto_best"], mm["auto_worst"], res])
 
 TABLES = {
-    "Table 1 (CR)": (["Case", "n", "Methods", "CR"], T1),
+    "Table 1 (n, methods, CR)": (["Case", "n", "Methods", "CR"], T1),
     "Table 2": (["Case", "Best", "Worst", "a_B", "a_W", "FUCOM order", "xi^L*", "xi* (NL)", "chi*"], T2),
     "Table 3": (["Case", "Method", "r", "rho", "WS", "MAE", "max|dw|"], T3),
     "Table 4": (["Case", "AHP-BWM", "AHP-FUCOM", "BWM-FUCOM"], T4),
     "Table 5": (["Case", "Source", "Rep. best", "Rep. worst", "Der. best", "Der. worst", "Result"], T5),
-    "Table 6 (BWM variant sensitivity; * = variant used in the source)":
+    "Table A.8 (BWM variant sensitivity; * = variant used in the source)":
         (["Case", "BWM model", "r", "rho", "WS", "MAE", "max|dw|"], T6),
 }
 for name, (hdr, rows) in TABLES.items():
@@ -1219,11 +1240,11 @@ wb.save(out_path)
 print(f"Excel report saved: {out_path}")
 
 
-# ============================================================================ #
-# 6) MANUSCRIPT FIGURES (Fig. 2 and Fig. 3)
-#    Drawn at their final printed size (text width 15 cm) with 7.5-9 pt text;
-#    saved as vector (SVG, PDF) and 600 dpi raster (PNG, TIFF).
-# ============================================================================ #
+# ============================================================================== #
+# 4.5 MANUSCRIPT FIGURES (Figs. 1-3)
+# ============================================================================== #
+# Figures 2 and 3 are drawn at their final printed size (text width 15 cm) with 7.5-9 pt text
+# and saved as vector (SVG, PDF) and 600 dpi raster (PNG, TIFF) files.
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
@@ -1293,7 +1314,7 @@ def manuscript_figure_2(stem="Figure_2"):
         leg_ax = axes.flat[7]
         leg_ax.axis("off")
         handles = [Line2D([0], [0], color=COLOR_REPORTED, linewidth=1.6, label="Reported")] + \
-                  [Patch(facecolor=METHOD_COLORS[mm], label=(f"{mm} (recomputed)" if mm == "AHP" else f"{mm} (derived)")) for mm in ("AHP", "BWM", "FUCOM")]
+                  [Patch(facecolor=METHOD_COLORS[mm], label=f"{mm} (derived)") for mm in ("AHP", "BWM", "FUCOM")]
         leg_ax.legend(handles=handles, loc="center", frameon=False, fontsize=9, handlelength=1.8,
                       handleheight=1.0, labelspacing=0.8)
         fig.tight_layout(h_pad=1.2, w_pad=1.0)
@@ -1335,10 +1356,6 @@ manuscript_figure_2()
 manuscript_figure_3()
 print("Manuscript figures saved: Figure_2 and Figure_3 (.svg, .pdf, .png, .tiff)")
 
-
-# ============================================================================ #
-# 7) FIG. 1 -- framework diagram (final size 15 cm x 9.0 cm)
-# ============================================================================ #
 from matplotlib.patches import FancyBboxPatch
 
 
@@ -1413,3 +1430,177 @@ def manuscript_figure_1(stem="Figure_1"):
 
 manuscript_figure_1()
 print("Manuscript figure saved: Figure_1 (.svg, .pdf, .png, .tiff)")
+
+
+# --- additional checks (Section 5) ---
+# ============================================================================== #
+# 5.1 TABLE A.10: distance of derived and AHP weights from the reported weights
+# ============================================================================== #
+rows = []
+for k, ex in enumerate(EXAMPLES, start=1):
+    if k == 1:                      # Case 1 is excluded: all three methods coincide by construction
+        continue
+    derived = {"BWM": ex.bwm_weights, "FUCOM": ex.fucom_weights}
+    for method in ("BWM", "FUCOM"):
+        if method not in ex.reported_weights:
+            continue
+        rep = np.asarray(ex.reported_weights[method], dtype=float)
+        rows.append({
+            "Case": k, "Method": method,
+            "Derived r": pearsonr(derived[method], rep)[0],
+            "Derived MAE": float(np.mean(np.abs(derived[method] - rep))),
+            "AHP r": pearsonr(ex.ahp_weights, rep)[0],
+            "AHP MAE": float(np.mean(np.abs(ex.ahp_weights - rep))),
+        })
+
+df_a10 = pd.DataFrame(rows)
+mean_row = {"Case": "Mean", "Method": "", **df_a10[["Derived r", "Derived MAE", "AHP r", "AHP MAE"]].mean().to_dict()}
+df_a10 = pd.concat([df_a10, pd.DataFrame([mean_row])], ignore_index=True)
+print(df_a10.to_string(index=False, float_format=lambda v: f"{v:.4f}"))
+
+
+# ============================================================================== #
+# 5.2 SUMMARY STATISTICS OF TABLES 3 AND 5
+# ============================================================================== #
+# Summary statistics of Table 3 (Section 4.2) and Table 5 counts (Section 4.4)
+calc_all = lambda ex: {"AHP": ex.ahp_weights, "BWM": ex.bwm_weights, "FUCOM": ex.fucom_weights}
+rec = []
+for k, ex in enumerate(EXAMPLES, start=1):
+    for m in available_methods(ex):
+        mt = all_metrics(calc_all(ex)[m], ex.reported_weights[m])
+        rec.append({"Case": k, "Method": m, **mt})
+df_t3 = pd.DataFrame(rec)
+
+def t3_summary(df):
+    out = []
+    for m in ("AHP", "BWM", "FUCOM"):
+        for label, d in (("all cases", df[df.Method == m]), ("Case 1 excluded", df[(df.Method == m) & (df.Case != 1)])):
+            out.append({"Method": m, "Subset": label, "Comparisons": len(d),
+                        "Mean r": d.r.mean(), "Min r": d.r.min(), "Max r": d.r.max(),
+                        "Mean rho": d.rho.mean(), "Mean WS": d.ws.mean(), "Min WS": d.ws.min(),
+                        "Min MAE": d.mae.min(), "Max MAE": d.mae.max()})
+    return pd.DataFrame(out)
+
+df_t3_summary = t3_summary(df_t3)
+print("Table 3: summary statistics (Section 4.2)")
+print(df_t3_summary.to_string(index=False, float_format=lambda v: f"{v:.4f}"))
+
+# Table 5: best/worst identification (Section 4.4)
+sel = [m for ex in EXAMPLES for m in ex.bw_matches]
+df_t5_counts = pd.DataFrame([
+    {"Criterion": "Full match (B and W)", "Matches": sum(m["full_match"] for m in sel), "Selections": len(sel)},
+    {"Criterion": "Worst criterion", "Matches": sum(m["worst_ok"] for m in sel), "Selections": len(sel)},
+    {"Criterion": "Best criterion", "Matches": sum(m["best_ok"] for m in sel), "Selections": len(sel)},
+])
+df_t5_counts["Share (%)"] = 100 * df_t5_counts["Matches"] / df_t5_counts["Selections"]
+print("\nTable 5: identification of the best and worst criteria (Section 4.4)")
+print(df_t5_counts.to_string(index=False, float_format=lambda v: f"{v:.1f}"))
+
+
+# ============================================================================== #
+# 5.3 CASE 1: effect of the transposed entries
+# ============================================================================== #
+# Case 1: effect of the transposed entries a23 and a32 printed in the source (Section 3.7)
+A1_printed = np.array(A1, dtype=float)
+A1_printed[1, 2], A1_printed[2, 1] = 4.0, 1 / 4          # entries as printed in Table 4 of the source
+ex1_printed = MCDM_Extractor(A1_printed, ex1.names)
+ex1_printed.calculate_ahp()
+rep_ahp = np.array(ex1.reported_weights["AHP"])
+df_case1_check = pd.DataFrame([
+    {"Matrix": "As printed (a23 = 4, a32 = 1/4)", "CR": ex1_printed.ahp_cr,
+     "Pearson r with reported AHP weights": pearsonr(ex1_printed.ahp_weights, rep_ahp)[0]},
+    {"Matrix": "Corrected (a23 = 1/4, a32 = 4)", "CR": ex1.ahp_cr,
+     "Pearson r with reported AHP weights": pearsonr(ex1.ahp_weights, rep_ahp)[0]},
+])
+print(df_case1_check.to_string(index=False, float_format=lambda v: f"{v:.4f}"))
+
+
+# ============================================================================== #
+# 5.4 CASE 3: expert-level reproduction and BWM variant
+# ============================================================================== #
+# Case 3: expert-level BWM and FUCOM inputs of Ekin & Sarul (2022), Tables 13 and 15.
+# Best-to-Others (BO) and Others-to-Worst (OW) vectors and the printed three-decimal weights of each expert.
+case3_experts = {
+    1: {"best": "C4", "worst": "C2", "bo": [7, 9, 2, 1, 5, 4], "ow": [2, 1, 7, 9, 4, 5],
+        "bwm": [0.070, 0.039, 0.247, 0.422, 0.099, 0.123], "fucom": [0.065, 0.050, 0.227, 0.454, 0.091, 0.113],
+        "xi_reported": 0.071},
+    2: {"best": "C5", "worst": "C4", "bo": [7, 4, 5, 9, 1, 2], "ow": [2, 5, 4, 1, 9, 7],
+        "bwm": [0.070, 0.123, 0.099, 0.039, 0.422, 0.247], "fucom": [0.065, 0.113, 0.091, 0.050, 0.454, 0.227],
+        "xi_reported": 0.071},
+    3: {"best": "C3", "worst": "C2", "bo": [3, 9, 1, 5, 4, 8], "ow": [6, 1, 8, 4, 5, 2],
+        "bwm": [0.183, 0.046, 0.457, 0.110, 0.137, 0.068], "fucom": [0.165, 0.055, 0.495, 0.099, 0.124, 0.062],
+        "xi_reported": 0.091},
+}
+rows3, w_lin, w_nl, w_fuc = [], [], [], []
+for k, d in case3_experts.items():
+    e = MCDM_Extractor(np.ones((6, 6)), ex3.names)
+    e.best_criteria, e.worst_criteria = [d["best"]], [d["worst"]]
+    e.bo_vector, e.ow_vector = np.array(d["bo"], float), np.array(d["ow"], float)
+    wl, xl = e.solve_bwm_linear()
+    wn, xn = e.solve_bwm_nonlinear()
+    wf = (1 / e.bo_vector) / np.sum(1 / e.bo_vector)
+    w_lin.append(wl); w_nl.append(wn); w_fuc.append(wf)
+    rows3.append({"Expert": k, "xi reported": d["xi_reported"], "xi linear": xl, "xi non-linear": xn,
+                  "Max |w_linear - reported|": np.max(np.abs(wl - d["bwm"])),
+                  "Max |w_non-linear - reported|": np.max(np.abs(wn - d["bwm"])),
+                  "Max |w_FUCOM - reported|": np.max(np.abs(wf - d["fucom"]))})
+df_case3_experts = pd.DataFrame(rows3)
+print("Case 3: expert-level reproduction (the linear model reproduces the reported deviations)")
+print(df_case3_experts.to_string(index=False, float_format=lambda v: f"{v:.4f}"))
+
+# Group weights: arithmetic means of the experts' printed weights (values used in the comparison)
+mean_bwm = np.mean([d["bwm"] for d in case3_experts.values()], axis=0)
+mean_fucom = np.mean([d["fucom"] for d in case3_experts.values()], axis=0)
+print("\nMean of printed expert BWM weights  :", np.round(mean_bwm, 4), " matches reported_weights:",
+      bool(np.allclose(mean_bwm, ex3.reported_weights["BWM"], atol=5e-5)))
+print("Mean of printed expert FUCOM weights:", np.round(mean_fucom, 4), " matches reported_weights:",
+      bool(np.allclose(mean_fucom, ex3.reported_weights["FUCOM"], atol=5e-5)))
+
+
+# ============================================================================== #
+# 5.5 CASE 6: decision-level check with MARCOS
+# ============================================================================== #
+# Case 6: does the weaker agreement of the derived BWM weights change the MARCOS ranking of the sites?
+# Initial decision matrix of Badi et al. (2023), Table 8 (sites S1-S5, criteria C1-C6, all benefit criteria).
+X_sites = np.array([[70, 77, 60, 60, 80, 85],
+                    [65, 72, 76, 65, 75, 80],
+                    [80, 76, 76, 65, 80, 80],
+                    [75, 76, 72, 60, 80, 85],
+                    [78, 76, 76, 65, 75, 80]], dtype=float)
+
+
+def marcos_utility(X, w):
+    """Utility function f(K) of MARCOS (Stevic et al., 2020) for benefit criteria."""
+    ai, aai = X.max(axis=0), X.min(axis=0)
+    N = np.vstack([aai, X, ai]) / ai
+    S = (N * w).sum(axis=1)
+    k_minus, k_plus = S[1:-1] / S[0], S[1:-1] / S[-1]
+    f_plus, f_minus = k_minus / (k_plus + k_minus), k_plus / (k_plus + k_minus)
+    return (k_plus + k_minus) / (1 + (1 - f_plus) / f_plus + (1 - f_minus) / f_minus)
+
+
+def _combine(w_bwm, w_ahp):
+    p = np.asarray(w_bwm) * np.asarray(w_ahp)
+    return p / p.sum()
+
+
+rep_bwm, rep_ahp6 = np.array(ex6.reported_weights["BWM"]), np.array(ex6.reported_weights["AHP"])
+weight_sets = {
+    "Source combined weights (Table 4)": np.array([0.573, 0.134, 0.203, 0.056, 0.019, 0.014]),
+    "Reported BWM x reported AHP (normalised product)": _combine(rep_bwm, rep_ahp6),
+    "Recomputed AHP": ex6.ahp_weights,
+    "Reported BWM": rep_bwm,
+    "Derived BWM (non-linear)": ex6.bwm_weights_nonlinear,
+    "Derived BWM (linear)": ex6.bwm_weights_linear,
+    "Derived non-linear BWM x recomputed AHP": _combine(ex6.bwm_weights_nonlinear, ex6.ahp_weights),
+    "Derived linear BWM x recomputed AHP": _combine(ex6.bwm_weights_linear, ex6.ahp_weights),
+    "Derived FUCOM": ex6.fucom_weights,
+}
+rows_m = []
+for label, w in weight_sets.items():
+    f = marcos_utility(X_sites, w)
+    order = np.argsort(-np.round(f, 6), kind="stable")
+    rows_m.append({"Weight vector": label, "Ranking": " > ".join(f"S{i + 1}" for i in order),
+                   "Utility S3 - S5 (best minus second)": f[2] - f[4], **{f"f(S{i + 1})": f[i] for i in range(5)}})
+df_marcos = pd.DataFrame(rows_m)
+print(df_marcos.to_string(index=False, float_format=lambda v: f"{v:.4f}"))
